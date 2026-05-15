@@ -1,0 +1,64 @@
+name: Daily CCTV Camera Status Report
+
+on:
+  schedule:
+    # 10:00 AM PKT = 05:00 UTC
+    - cron: "0 5 * * *"
+  workflow_dispatch:   # allow manual trigger from GitHub Actions tab
+
+jobs:
+  generate-and-email:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      # ── 1. Checkout repo ──────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Set up Python ──────────────────────────────────────────────────
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # ── 3. Generate the report ────────────────────────────────────────────
+      - name: Generate CCTV report
+        id: report
+        run: |
+          python scripts/generate_cctv_report.py | tee /tmp/report_stats.txt
+          # Export individual values as step outputs
+          echo "grand_f=$(grep grand_f /tmp/report_stats.txt | cut -d= -f2)"   >> "$GITHUB_OUTPUT"
+          echo "grand_nf=$(grep grand_nf /tmp/report_stats.txt | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+          echo "grand_t=$(grep grand_t /tmp/report_stats.txt | cut -d= -f2)"   >> "$GITHUB_OUTPUT"
+          echo "report_date=$(grep report_date /tmp/report_stats.txt | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      # ── 4. Commit updated report to repo ──────────────────────────────────
+      - name: Commit updated report
+        run: |
+          git config user.name  "BSS Security Bot"
+          git config user.email "security-bot@bh.edu.pk"
+          git add cctv-camera-status-report.html
+          git diff --cached --quiet || git commit -m \
+            "Auto: CCTV report ${{ steps.report.outputs.report_date }} — F:${{ steps.report.outputs.grand_f }} NF:${{ steps.report.outputs.grand_nf }}"
+          git push
+
+      # ── 5. Send email ─────────────────────────────────────────────────────
+      - name: Send daily email report
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_SERVER }}
+          server_port:    ${{ secrets.SMTP_PORT }}
+          secure:         true
+          username:       ${{ secrets.SMTP_USERNAME }}
+          password:       ${{ secrets.SMTP_PASSWORD }}
+          subject:        "BSS CCTV Status — ${{ steps.report.outputs.report_date }} | F: ${{ steps.report.outputs.grand_f }} | NF: ${{ steps.report.outputs.grand_nf }}"
+          to:             adnan.janjua@bh.edu.pk
+          from:           "BSS Security Department <${{ secrets.SMTP_USERNAME }}>"
+          html_body:      file://cctv-camera-status-report.html
+          body:           file:///tmp/cctv_plain.txt
+          attachments:    cctv-camera-status-report.html
+          convert_markdown: false
+          ignore_cert: false
+          priority: normal
