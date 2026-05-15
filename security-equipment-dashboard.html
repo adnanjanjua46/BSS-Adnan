@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Equipment Status Dashboard — BSS</title>
+  <style>
+    /* ── Brand tokens ── */
+    :root {
+      --navy:       #002D72;
+      --navy-dark:  #001A4A;
+      --navy-light: #EEF2FA;
+      --red:        #C41230;
+      --red-light:  #F5E6E9;
+      --green:      #1A7A3F;
+      --green-light:#E6F4EC;
+      --amber:      #B45309;
+      --amber-light:#FEF3C7;
+      --grey-bg:    #F4F6FA;
+      --grey-rule:  #D0D7E3;
+      --text:       #1C1C2E;
+      --muted:      #5A6275;
+      --white:      #FFFFFF;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--grey-bg);
+    }
+
+    /* ── Page wrapper ── */
+    .page {
+      max-width: 1100px;
+      margin: 28px auto;
+      background: var(--white);
+      border-radius: 6px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.10);
+      overflow: hidden;
+    }
+
+    /* ── Banner ── */
+    .banner {
+      background: var(--navy);
+      color: var(--white);
+      padding: 26px 36px 22px;
+      border-bottom: 5px solid var(--red);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .banner-left .org {
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.60);
+      margin-bottom: 5px;
+    }
+    .banner-left h1 {
+      font-size: 21px;
+      font-weight: 700;
+    }
+    .banner-left .tags { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .tag {
+      display: inline-block;
+      background: var(--red);
+      color: var(--white);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 2px;
+    }
+    .tag.navy { background: rgba(255,255,255,.15); }
+    .banner-right {
+      text-align: right;
+      font-size: 12px;
+      color: rgba(255,255,255,.65);
+      line-height: 1.8;
+    }
+    .banner-right strong { color: var(--white); }
+
+    /* ── Controls bar ── */
+    .controls {
+      padding: 16px 36px;
+      background: var(--navy-light);
+      border-bottom: 1px solid var(--grey-rule);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .controls label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-right: 4px;
+    }
+    .controls select, .controls input {
+      font-size: 13px;
+      padding: 5px 10px;
+      border: 1px solid var(--grey-rule);
+      border-radius: 3px;
+      background: var(--white);
+      color: var(--text);
+      outline: none;
+    }
+    .controls select:focus, .controls input:focus {
+      border-color: var(--navy);
+    }
+    .controls .spacer { flex: 1; }
+    .last-updated {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ── Summary cards ── */
+    .summary-wrap {
+      padding: 24px 36px 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      border-radius: 5px;
+      padding: 16px 18px;
+      border: 1px solid var(--grey-rule);
+    }
+    .card .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 6px;
+    }
+    .card .card-value {
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .card .card-sub {
+      font-size: 11px;
+      margin-top: 4px;
+    }
+    .card.total   { background: var(--navy-light); border-color: var(--navy); }
+    .card.total   .card-label { color: var(--navy); }
+    .card.total   .card-value { color: var(--navy); }
+    .card.total   .card-sub   { color: var(--muted); }
+    .card.ok      { background: var(--green-light); border-color: #86EFAC; }
+    .card.ok      .card-label { color: var(--green); }
+    .card.ok      .card-value { color: var(--green); }
+    .card.ok      .card-sub   { color: var(--green); }
+    .card.fault   { background: var(--red-light); border-color: #FCA5A5; }
+    .card.fault   .card-label { color: var(--red); }
+    .card.fault   .card-value { color: var(--red); }
+    .card.fault   .card-sub   { color: var(--red); }
+    .card.partial { background: var(--amber-light); border-color: #FCD34D; }
+    .card.partial .card-label { color: var(--amber); }
+    .card.partial .card-value { color: var(--amber); }
+    .card.partial .card-sub   { color: var(--amber); }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      padding: 20px 36px 0;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .progress-label strong { color: var(--text); }
+    .progress-bar {
+      height: 10px;
+      background: var(--grey-rule);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+    }
+    .progress-bar .seg-ok      { background: var(--green); }
+    .progress-bar .seg-fault   { background: var(--red); }
+    .progress-bar .seg-partial { background: #F59E0B; }
+    .progress-legend {
+      display: flex;
+      gap: 20px;
+      margin-top: 7px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .progress-legend span::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .progress-legend .leg-ok::before    { background: var(--green); }
+    .progress-legend .leg-fault::before { background: var(--red); }
+    .progress-legend .leg-partial::before { background: #F59E0B; }
+
+    /* ── Category breakdown ── */
+    .breakdown-wrap {
+      padding: 20px 36px 0;
+    }
+    .breakdown-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .breakdown-item {
+      border: 1px solid var(--grey-rule);
+      border-radius: 4px;
+      padding: 10px 14px;
+      background: var(--grey-bg);
+    }
+    .breakdown-item .bi-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .bi-bar {
+      height: 6px;
+      background: var(--grey-rule);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 5px;
+    }
+    .bi-bar .bi-ok      { background: var(--green); }
+    .bi-bar .bi-fault   { background: var(--red); }
+    .bi-bar .bi-partial { background: #F59E0B; }
+    .bi-counts {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+    }
+    .bi-counts .c-ok    { color: var(--green); font-weight: 600; }
+    .bi-counts .c-fault { color: var(--red); font-weight: 600; }
+    .bi-counts .c-part  { color: var(--amber); font-weight: 600; }
+
+    /* ── Main table section ── */
+    .table-section { padding: 24px 36px 36px; }
+    .section-heading {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      border-left: 4px solid var(--red);
+      padding-left: 12px;
+      margin-bottom: 16px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table.eq-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.eq-table thead tr {
+      background: var(--navy);
+      color: var(--white);
+    }
+    table.eq-table thead th {
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    table.eq-table thead th.sortable { cursor: pointer; user-select: none; }
+    table.eq-table thead th.sortable:hover { background: rgba(255,255,255,.15); }
+    table.eq-table thead th .sort-icon { margin-left: 4px; opacity: .5; font-size: 10px; }
+    table.eq-table tbody tr { border-bottom: 1px solid var(--grey-rule); }
+    table.eq-table tbody tr:hover { background: var(--navy-light); }
+    table.eq-table tbody td {
+      padding: 9px 12px;
+      vertical-align: middle;
+    }
+    table.eq-table tbody td.campus-cell {
+      font-weight: 600;
+      color: var(--navy);
+    }
+    table.eq-table tbody td.remarks-cell {
+      color: var(--muted);
+      font-size: 12px;
+      max-width: 220px;
+    }
+    .no-results {
+      text-align: center;
+      padding: 32px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* ── Status badges ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .badge.ok      { background: var(--green-light); color: var(--green); }
+    .badge.ok::before { background: var(--green); }
+    .badge.fault   { background: var(--red-light);   color: var(--red); }
+    .badge.fault::before { background: var(--red); }
+    .badge.partial { background: var(--amber-light);  color: var(--amber); }
+    .badge.partial::before { background: #F59E0B; }
+
+    /* ── Footer ── */
+    .footer {
+      background: var(--navy-dark);
+      color: rgba(255,255,255,.50);
+      font-size: 11px;
+      padding: 13px 36px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .footer strong { color: rgba(255,255,255,.80); }
+
+    @media (max-width: 640px) {
+      .banner, .controls, .summary-wrap, .table-section,
+      .progress-wrap, .breakdown-wrap { padding-left: 18px; padding-right: 18px; }
+      .banner { flex-direction: column; }
+      .banner-right { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── Banner ── -->
+  <header class="banner">
+    <div class="banner-left">
+      <p class="org">Beaconhouse School System &mdash; Security Department</p>
+      <h1>Security Equipment Status Dashboard</h1>
+      <div class="tags">
+        <span class="tag">Security</span>
+        <span class="tag navy">Equipment Monitoring</span>
+      </div>
+    </div>
+    <div class="banner-right">
+      <div><strong>Adnan Riaz Janjua</strong></div>
+      <div>Senior Manager Security, Regional Office Centre</div>
+      <div>As of <strong id="report-date"></strong></div>
+    </div>
+  </header>
+
+  <!-- ── Controls ── -->
+  <div class="controls">
+    <label for="filter-campus">Campus / Region:</label>
+    <select id="filter-campus">
+      <option value="">All Campuses</option>
+    </select>
+
+    <label for="filter-category">Equipment Type:</label>
+    <select id="filter-category">
+      <option value="">All Types</option>
+    </select>
+
+    <label for="filter-status">Status:</label>
+    <select id="filter-status">
+      <option value="">All</option>
+      <option value="ok">Functional</option>
+      <option value="fault">Non-Functional</option>
+      <option value="partial">Partially Functional</option>
+    </select>
+
+    <label for="search-box">Search:</label>
+    <input type="text" id="search-box" placeholder="Equipment, campus, remarks…" style="min-width:180px;" />
+
+    <div class="spacer"></div>
+    <span class="last-updated" id="last-updated-label"></span>
+  </div>
+
+  <!-- ── Summary cards ── -->
+  <div class="summary-wrap" id="summary-cards">
+    <div class="card total">
+      <div class="card-label">Total Equipment</div>
+      <div class="card-value" id="cnt-total">—</div>
+      <div class="card-sub">across all campuses</div>
+    </div>
+    <div class="card ok">
+      <div class="card-label">Functional</div>
+      <div class="card-value" id="cnt-ok">—</div>
+      <div class="card-sub" id="pct-ok">—% of total</div>
+    </div>
+    <div class="card fault">
+      <div class="card-label">Non-Functional</div>
+      <div class="card-value" id="cnt-fault">—</div>
+      <div class="card-sub" id="pct-fault">—% of total</div>
+    </div>
+    <div class="card partial">
+      <div class="card-label">Partially Functional</div>
+      <div class="card-value" id="cnt-partial">—</div>
+      <div class="card-sub" id="pct-partial">—% of total</div>
+    </div>
+  </div>
+
+  <!-- ── Progress bar ── -->
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <strong>Overall Operational Health</strong>
+      <span id="health-pct">—</span>
+    </div>
+    <div class="progress-bar" id="progress-bar">
+      <div class="seg-ok"      id="seg-ok"      style="width:0%"></div>
+      <div class="seg-partial" id="seg-partial" style="width:0%"></div>
+      <div class="seg-fault"   id="seg-fault"   style="width:0%"></div>
+    </div>
+    <div class="progress-legend">
+      <span class="leg-ok">Functional</span>
+      <span class="leg-partial">Partially Functional</span>
+      <span class="leg-fault">Non-Functional</span>
+    </div>
+  </div>
+
+  <!-- ── Category Breakdown ── -->
+  <div class="breakdown-wrap">
+    <div class="breakdown-title">Equipment Type Breakdown</div>
+    <div class="breakdown-grid" id="breakdown-grid"></div>
+  </div>
+
+  <!-- ── Main Table ── -->
+  <div class="table-section">
+    <h2 class="section-heading">Equipment Register</h2>
+    <div class="table-wrap">
+      <table class="eq-table" id="eq-table">
+        <thead>
+          <tr>
+            <th class="sortable" data-col="campus">Campus / Region <span class="sort-icon">⇅</span></th>
+            <th class="sortable" data-col="category">Equipment Type <span class="sort-icon">⇅</span></th>
+            <th class="sortable" data-col="item">Item / Description <span class="sort-icon">⇅</span></th>
+            <th class="sortable" data-col="qty">Qty <span class="sort-icon">⇅</span></th>
+            <th class="sortable" data-col="status">Status <span class="sort-icon">⇅</span></th>
+            <th>Remarks / Action</th>
+          </tr>
+        </thead>
+        <tbody id="eq-tbody"></tbody>
+      </table>
+    </div>
+    <div class="no-results" id="no-results" style="display:none;">No records match the selected filters.</div>
+  </div>
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <span><strong>Adnan Riaz Janjua</strong> &mdash; Senior Manager Security, Regional Office Centre</span>
+    <span>10-11 Gurumangat Road, Industrial Area, Gulberg III, Lahore &nbsp;|&nbsp; +92 (42) 111 232 266 Ext: 441</span>
+  </footer>
+
+</div><!-- /.page -->
+
+<script>
+// ─────────────────────────────────────────────
+//  DATA  — update rows to match your spreadsheet
+// ─────────────────────────────────────────────
+const LAST_UPDATED = "15 May 2026";
+
+const DATA = [
+  // ── BIC LHR ──
+  { campus:"BIC LHR",      category:"CCTV",  item:"IP Cameras (Indoor)",           qty:24, status:"ok",      remarks:"All cameras operational; recording verified." },
+  { campus:"BIC LHR",      category:"CCTV",  item:"IP Cameras (Outdoor/PTZ)",       qty:6,  status:"ok",      remarks:"PTZ auto-tour active." },
+  { campus:"BIC LHR",      category:"CCTV",  item:"DVR / NVR Unit",                qty:2,  status:"ok",      remarks:"30-day recording retention confirmed." },
+  { campus:"BIC LHR",      category:"CCTV",  item:"CCTV Monitor",                  qty:4,  status:"ok",      remarks:"" },
+  { campus:"BIC LHR",      category:"Access Control", item:"Walk-Through Metal Detector (WTMD)", qty:2, status:"ok", remarks:"Calibrated and fully operational." },
+  { campus:"BIC LHR",      category:"Access Control", item:"Hand-Held Metal Detector (HHMD)",    qty:4, status:"ok", remarks:"Batteries replaced April 2026." },
+  { campus:"BIC LHR",      category:"Access Control", item:"Boom Barrier",                       qty:1, status:"ok", remarks:"Remote and manual mode verified." },
+  { campus:"BIC LHR",      category:"Fire & Safety",  item:"Fire Extinguisher",                  qty:18, status:"ok", remarks:"Serviced Feb 2026; next due Aug 2026." },
+  { campus:"BIC LHR",      category:"Fire & Safety",  item:"Fire Alarm Panel",                   qty:1,  status:"ok", remarks:"All zones active." },
+  { campus:"BIC LHR",      category:"Fire & Safety",  item:"Smoke Detector",                     qty:32, status:"partial", remarks:"3 units in east wing offline; replacement ordered." },
+  { campus:"BIC LHR",      category:"Communication",  item:"Public Address / Speaker System",    qty:1,  status:"ok", remarks:"PA test conducted; all zones clear." },
+  { campus:"BIC LHR",      category:"Communication",  item:"Hooter / Siren",                     qty:2,  status:"ok", remarks:"Checked during NSP drill." },
+  { campus:"BIC LHR",      category:"Communication",  item:"Two-Way Radio (Motorola)",            qty:6,  status:"ok", remarks:"" },
+  { campus:"BIC LHR",      category:"Perimeter",      item:"CCTV Perimeter Camera",              qty:8,  status:"ok", remarks:"Night-vision mode verified." },
+  { campus:"BIC LHR",      category:"Perimeter",      item:"Security Lighting (Floodlight)",     qty:10, status:"partial", remarks:"2 units faulty; electrician scheduled." },
+
+  // ── BIC FSD ──
+  { campus:"BIC FSD",      category:"CCTV",  item:"IP Cameras (Indoor)",           qty:18, status:"ok",      remarks:"Recording retention verified 30 days." },
+  { campus:"BIC FSD",      category:"CCTV",  item:"IP Cameras (Outdoor)",          qty:4,  status:"fault",   remarks:"2 cameras down due to power fault; repair in progress." },
+  { campus:"BIC FSD",      category:"CCTV",  item:"DVR / NVR Unit",                qty:2,  status:"ok",      remarks:"" },
+  { campus:"BIC FSD",      category:"Access Control", item:"Walk-Through Metal Detector (WTMD)", qty:2, status:"ok",  remarks:"Operational." },
+  { campus:"BIC FSD",      category:"Access Control", item:"Hand-Held Metal Detector (HHMD)",    qty:3, status:"ok",  remarks:"" },
+  { campus:"BIC FSD",      category:"Access Control", item:"Vehicle Barrier (Spike)",             qty:1, status:"ok",  remarks:"Manual override tested." },
+  { campus:"BIC FSD",      category:"Fire & Safety",  item:"Fire Extinguisher",                  qty:14, status:"ok",  remarks:"Serviced Mar 2026." },
+  { campus:"BIC FSD",      category:"Fire & Safety",  item:"Fire Alarm Panel",                   qty:1,  status:"fault","remarks":"Panel showing fault error; engineer visit booked 18 May 2026." },
+  { campus:"BIC FSD",      category:"Communication",  item:"Public Address / Speaker System",    qty:1,  status:"ok",  remarks:"" },
+  { campus:"BIC FSD",      category:"Communication",  item:"Hooter / Siren",                     qty:2,  status:"ok",  remarks:"" },
+  { campus:"BIC FSD",      category:"Perimeter",      item:"Security Lighting (Floodlight)",     qty:8,  status:"ok",  remarks:"All lights operational." },
+
+  // ── LHR Campus (Main) ──
+  { campus:"LHR Main",     category:"CCTV",  item:"IP Cameras (Indoor)",           qty:36, status:"ok",      remarks:"" },
+  { campus:"LHR Main",     category:"CCTV",  item:"IP Cameras (Outdoor/PTZ)",       qty:12, status:"ok",     remarks:"" },
+  { campus:"LHR Main",     category:"CCTV",  item:"DVR / NVR Unit",                qty:4,  status:"ok",      remarks:"" },
+  { campus:"LHR Main",     category:"Access Control", item:"Walk-Through Metal Detector (WTMD)", qty:3, status:"ok",    remarks:"Main gate, east gate, and service gate." },
+  { campus:"LHR Main",     category:"Access Control", item:"Hand-Held Metal Detector (HHMD)",    qty:6, status:"partial","remarks":"1 unit battery defective; under repair." },
+  { campus:"LHR Main",     category:"Access Control", item:"Boom Barrier",                       qty:2, status:"ok",    remarks:"" },
+  { campus:"LHR Main",     category:"Access Control", item:"Biometric / Access Reader",          qty:5, status:"ok",    remarks:"" },
+  { campus:"LHR Main",     category:"Fire & Safety",  item:"Fire Extinguisher",                  qty:28, status:"ok",   remarks:"Due for annual service Jul 2026." },
+  { campus:"LHR Main",     category:"Fire & Safety",  item:"Smoke Detector",                     qty:54, status:"ok",   remarks:"" },
+  { campus:"LHR Main",     category:"Fire & Safety",  item:"Fire Alarm Panel",                   qty:2,  status:"ok",   remarks:"" },
+  { campus:"LHR Main",     category:"Communication",  item:"Public Address / Speaker System",    qty:1,  status:"ok",   remarks:"Multi-zone PA operational." },
+  { campus:"LHR Main",     category:"Communication",  item:"Hooter / Siren",                     qty:4,  status:"ok",   remarks:"" },
+  { campus:"LHR Main",     category:"Communication",  item:"Two-Way Radio (Motorola)",            qty:10, status:"ok",   remarks:"" },
+  { campus:"LHR Main",     category:"Perimeter",      item:"CCTV Perimeter Camera",              qty:14, status:"ok",   remarks:"" },
+  { campus:"LHR Main",     category:"Perimeter",      item:"Concertina / Razor Wire",            qty:1,  status:"ok",   remarks:"Full perimeter intact." },
+  { campus:"LHR Main",     category:"Perimeter",      item:"Security Lighting (Floodlight)",     qty:16, status:"ok",   remarks:"" },
+
+  // ── KHI Campus ──
+  { campus:"KHI Campus",   category:"CCTV",  item:"IP Cameras (Indoor)",           qty:22, status:"ok",      remarks:"" },
+  { campus:"KHI Campus",   category:"CCTV",  item:"IP Cameras (Outdoor)",          qty:8,  status:"ok",      remarks:"" },
+  { campus:"KHI Campus",   category:"CCTV",  item:"DVR / NVR Unit",                qty:2,  status:"partial", remarks:"1 NVR unit intermittently dropping feed; vendor notified." },
+  { campus:"KHI Campus",   category:"Access Control", item:"Walk-Through Metal Detector (WTMD)", qty:2, status:"ok", remarks:"" },
+  { campus:"KHI Campus",   category:"Access Control", item:"Hand-Held Metal Detector (HHMD)",    qty:4, status:"ok", remarks:"" },
+  { campus:"KHI Campus",   category:"Access Control", item:"Boom Barrier",                       qty:1, status:"fault","remarks":"Motor failure; manual operation in place. Repair ETA 20 May 2026." },
+  { campus:"KHI Campus",   category:"Fire & Safety",  item:"Fire Extinguisher",                  qty:20, status:"ok",   remarks:"Serviced Jan 2026." },
+  { campus:"KHI Campus",   category:"Fire & Safety",  item:"Smoke Detector",                     qty:40, status:"ok",   remarks:"" },
+  { campus:"KHI Campus",   category:"Fire & Safety",  item:"Fire Alarm Panel",                   qty:1,  status:"ok",   remarks:"" },
+  { campus:"KHI Campus",   category:"Communication",  item:"Public Address / Speaker System",    qty:1,  status:"ok",   remarks:"" },
+  { campus:"KHI Campus",   category:"Communication",  item:"Hooter / Siren",                     qty:3,  status:"ok",   remarks:"" },
+  { campus:"KHI Campus",   category:"Perimeter",      item:"Security Lighting (Floodlight)",     qty:12, status:"ok",   remarks:"" },
+
+  // ── ISB Campus ──
+  { campus:"ISB Campus",   category:"CCTV",  item:"IP Cameras (Indoor)",           qty:20, status:"ok",      remarks:"" },
+  { campus:"ISB Campus",   category:"CCTV",  item:"IP Cameras (Outdoor/PTZ)",       qty:6,  status:"ok",     remarks:"" },
+  { campus:"ISB Campus",   category:"CCTV",  item:"DVR / NVR Unit",                qty:2,  status:"ok",      remarks:"" },
+  { campus:"ISB Campus",   category:"Access Control", item:"Walk-Through Metal Detector (WTMD)", qty:2, status:"ok",  remarks:"" },
+  { campus:"ISB Campus",   category:"Access Control", item:"Hand-Held Metal Detector (HHMD)",    qty:4, status:"fault","remarks":"2 units sent for repair; 2 functional." },
+  { campus:"ISB Campus",   category:"Access Control", item:"Vehicle Barrier (Spike)",             qty:1, status:"ok",  remarks:"" },
+  { campus:"ISB Campus",   category:"Fire & Safety",  item:"Fire Extinguisher",                  qty:16, status:"ok",  remarks:"" },
+  { campus:"ISB Campus",   category:"Fire & Safety",  item:"Smoke Detector",                     qty:36, status:"ok",  remarks:"" },
+  { campus:"ISB Campus",   category:"Communication",  item:"Public Address / Speaker System",    qty:1,  status:"ok",  remarks:"" },
+  { campus:"ISB Campus",   category:"Communication",  item:"Hooter / Siren",                     qty:2,  status:"ok",  remarks:"" },
+  { campus:"ISB Campus",   category:"Perimeter",      item:"Security Lighting (Floodlight)",     qty:10, status:"partial","remarks":"3 floodlights need bulb replacement." },
+
+  // ── Gojra Campus ──
+  { campus:"Gojra",        category:"CCTV",  item:"IP Cameras (Indoor)",           qty:12, status:"ok",      remarks:"" },
+  { campus:"Gojra",        category:"CCTV",  item:"IP Cameras (Outdoor)",          qty:4,  status:"ok",      remarks:"" },
+  { campus:"Gojra",        category:"CCTV",  item:"DVR / NVR Unit",                qty:1,  status:"ok",      remarks:"" },
+  { campus:"Gojra",        category:"Access Control", item:"Walk-Through Metal Detector (WTMD)", qty:1, status:"fault","remarks":"Unit non-functional; replacement procured — installation pending." },
+  { campus:"Gojra",        category:"Access Control", item:"Hand-Held Metal Detector (HHMD)",    qty:2, status:"ok",  remarks:"Operational; compensating for faulty WTMD." },
+  { campus:"Gojra",        category:"Fire & Safety",  item:"Fire Extinguisher",                  qty:10, status:"ok",  remarks:"" },
+  { campus:"Gojra",        category:"Fire & Safety",  item:"Smoke Detector",                     qty:18, status:"ok",  remarks:"" },
+  { campus:"Gojra",        category:"Communication",  item:"Hooter / Siren",                     qty:1,  status:"ok",  remarks:"" },
+  { campus:"Gojra",        category:"Perimeter",      item:"Security Lighting (Floodlight)",     qty:6,  status:"ok",  remarks:"" },
+
+  // ── RWP Campus ──
+  { campus:"RWP Campus",   category:"CCTV",  item:"IP Cameras (Indoor)",           qty:16, status:"ok",      remarks:"" },
+  { campus:"RWP Campus",   category:"CCTV",  item:"IP Cameras (Outdoor)",          qty:6,  status:"partial", remarks:"1 camera with corrupted lens; replacement ordered." },
+  { campus:"RWP Campus",   category:"CCTV",  item:"DVR / NVR Unit",                qty:2,  status:"ok",      remarks:"" },
+  { campus:"RWP Campus",   category:"Access Control", item:"Walk-Through Metal Detector (WTMD)", qty:2, status:"ok",  remarks:"" },
+  { campus:"RWP Campus",   category:"Access Control", item:"Hand-Held Metal Detector (HHMD)",    qty:3, status:"ok",  remarks:"" },
+  { campus:"RWP Campus",   category:"Fire & Safety",  item:"Fire Extinguisher",                  qty:14, status:"ok",  remarks:"" },
+  { campus:"RWP Campus",   category:"Fire & Safety",  item:"Fire Alarm Panel",                   qty:1,  status:"ok",  remarks:"" },
+  { campus:"RWP Campus",   category:"Communication",  item:"Public Address / Speaker System",    qty:1,  status:"ok",  remarks:"" },
+  { campus:"RWP Campus",   category:"Communication",  item:"Hooter / Siren",                     qty:2,  status:"ok",  remarks:"" },
+  { campus:"RWP Campus",   category:"Perimeter",      item:"Security Lighting (Floodlight)",     qty:8,  status:"ok",  remarks:"" },
+];
+
+// ─────────────────────────────────────────────
+//  HELPERS
+// ─────────────────────────────────────────────
+const fmt = n => n.toLocaleString();
+const pct  = (n, t) => t ? Math.round(n / t * 100) : 0;
+
+const BADGE = {
+  ok:      '<span class="badge ok">Functional</span>',
+  fault:   '<span class="badge fault">Non-Functional</span>',
+  partial: '<span class="badge partial">Partial</span>',
+};
+
+let sortCol = null, sortDir = 1;
+
+function unique(key) {
+  return [...new Set(DATA.map(r => r[key]))].sort();
+}
+
+function applyFilters() {
+  const campus   = document.getElementById("filter-campus").value;
+  const category = document.getElementById("filter-category").value;
+  const status   = document.getElementById("filter-status").value;
+  const search   = document.getElementById("search-box").value.toLowerCase();
+
+  let rows = DATA.filter(r => {
+    if (campus   && r.campus   !== campus)   return false;
+    if (category && r.category !== category) return false;
+    if (status   && r.status   !== status)   return false;
+    if (search && ![r.campus, r.category, r.item, r.remarks].join(" ").toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  if (sortCol) {
+    rows = rows.slice().sort((a, b) => {
+      const av = sortCol === "qty" ? a.qty : a[sortCol];
+      const bv = sortCol === "qty" ? b.qty : b[sortCol];
+      return av < bv ? -sortDir : av > bv ? sortDir : 0;
+    });
+  }
+
+  renderTable(rows);
+  renderSummary(rows);
+  renderBreakdown(rows);
+}
+
+function renderTable(rows) {
+  const tbody = document.getElementById("eq-tbody");
+  const noRes = document.getElementById("no-results");
+  if (!rows.length) {
+    tbody.innerHTML = "";
+    noRes.style.display = "block";
+    return;
+  }
+  noRes.style.display = "none";
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td class="campus-cell">${r.campus}</td>
+      <td>${r.category}</td>
+      <td>${r.item}</td>
+      <td style="text-align:center;font-weight:600;">${r.qty}</td>
+      <td>${BADGE[r.status] || r.status}</td>
+      <td class="remarks-cell">${r.remarks || "—"}</td>
+    </tr>
+  `).join("");
+}
+
+function renderSummary(rows) {
+  const total   = rows.length;
+  const okCnt   = rows.filter(r => r.status === "ok").length;
+  const faultCnt= rows.filter(r => r.status === "fault").length;
+  const partCnt = rows.filter(r => r.status === "partial").length;
+
+  document.getElementById("cnt-total").textContent   = fmt(total);
+  document.getElementById("cnt-ok").textContent      = fmt(okCnt);
+  document.getElementById("cnt-fault").textContent   = fmt(faultCnt);
+  document.getElementById("cnt-partial").textContent = fmt(partCnt);
+
+  document.getElementById("pct-ok").textContent      = pct(okCnt,   total) + "% of total";
+  document.getElementById("pct-fault").textContent   = pct(faultCnt,total) + "% of total";
+  document.getElementById("pct-partial").textContent = pct(partCnt, total) + "% of total";
+
+  const pOk   = pct(okCnt,   total);
+  const pPart = pct(partCnt, total);
+  const pFault= pct(faultCnt,total);
+
+  document.getElementById("seg-ok").style.width      = pOk   + "%";
+  document.getElementById("seg-partial").style.width = pPart + "%";
+  document.getElementById("seg-fault").style.width   = pFault+ "%";
+
+  document.getElementById("health-pct").textContent =
+    pOk + "% fully operational" + (total ? " (" + okCnt + " of " + total + " records)" : "");
+}
+
+function renderBreakdown(rows) {
+  const grid = document.getElementById("breakdown-grid");
+  const cats = [...new Set(rows.map(r => r.category))].sort();
+
+  grid.innerHTML = cats.map(cat => {
+    const sub  = rows.filter(r => r.category === cat);
+    const t    = sub.length;
+    const ok   = sub.filter(r => r.status === "ok").length;
+    const fault= sub.filter(r => r.status === "fault").length;
+    const part = sub.filter(r => r.status === "partial").length;
+    const pOk  = pct(ok,   t);
+    const pF   = pct(fault,t);
+    const pP   = pct(part, t);
+    return `
+      <div class="breakdown-item">
+        <div class="bi-name">${cat}</div>
+        <div class="bi-bar">
+          <div class="bi-ok"      style="width:${pOk}%"></div>
+          <div class="bi-partial" style="width:${pP}%"></div>
+          <div class="bi-fault"   style="width:${pF}%"></div>
+        </div>
+        <div class="bi-counts">
+          <span class="c-ok">${ok} OK</span>
+          <span class="c-part">${part} Partial</span>
+          <span class="c-fault">${fault} Fault</span>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function populateDropdowns() {
+  const campusSel = document.getElementById("filter-campus");
+  unique("campus").forEach(c => {
+    const o = document.createElement("option");
+    o.value = c; o.textContent = c;
+    campusSel.appendChild(o);
+  });
+
+  const catSel = document.getElementById("filter-category");
+  unique("category").forEach(c => {
+    const o = document.createElement("option");
+    o.value = c; o.textContent = c;
+    catSel.appendChild(o);
+  });
+}
+
+function setupSort() {
+  document.querySelectorAll("th.sortable").forEach(th => {
+    th.addEventListener("click", () => {
+      const col = th.dataset.col;
+      if (sortCol === col) { sortDir *= -1; }
+      else { sortCol = col; sortDir = 1; }
+      document.querySelectorAll("th.sortable .sort-icon").forEach(i => i.textContent = "⇅");
+      th.querySelector(".sort-icon").textContent = sortDir === 1 ? "↑" : "↓";
+      applyFilters();
+    });
+  });
+}
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+document.getElementById("report-date").textContent     = LAST_UPDATED;
+document.getElementById("last-updated-label").textContent = "Data as of " + LAST_UPDATED;
+
+populateDropdowns();
+setupSort();
+
+["filter-campus","filter-category","filter-status"].forEach(id =>
+  document.getElementById(id).addEventListener("change", applyFilters)
+);
+document.getElementById("search-box").addEventListener("input", applyFilters);
+
+applyFilters();
+</script>
+</body>
+</html>
