@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCTV Camera Status — All Campuses — 15 May 2026</title>
+  <style>
+    :root {
+      --navy:      #002D72;
+      --navy-dark: #001A4A;
+      --red:       #C41230;
+      --green:     #1A7A3C;
+      --green-bg:  #E8F5ED;
+      --red-bg:    #FBE9EC;
+      --grey-bg:   #F4F6FA;
+      --grey-rule: #D0D7E3;
+      --text:      #1C1C2E;
+      --muted:     #5A6275;
+      --white:     #FFFFFF;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--grey-bg);
+    }
+    .page {
+      max-width: 1000px;
+      margin: 28px auto;
+      background: var(--white);
+      border-radius: 4px;
+      box-shadow: 0 2px 14px rgba(0,0,0,.10);
+      overflow: hidden;
+    }
+    /* Banner */
+    .banner {
+      background: var(--navy);
+      color: var(--white);
+      padding: 26px 36px 22px;
+      border-bottom: 5px solid var(--red);
+    }
+    .banner .org {
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.65);
+      margin-bottom: 6px;
+    }
+    .banner h1 { font-size: 21px; font-weight: 700; }
+    .banner .sub { font-size: 13px; color: rgba(255,255,255,.75); margin-top: 4px; }
+
+    /* Summary cards */
+    .summary {
+      display: flex;
+      gap: 16px;
+      padding: 24px 36px;
+      border-bottom: 1px solid var(--grey-rule);
+      flex-wrap: wrap;
+    }
+    .card {
+      flex: 1;
+      min-width: 160px;
+      border-radius: 6px;
+      padding: 16px 20px;
+      text-align: center;
+    }
+    .card.total  { background: #EEF2FA; border: 1px solid var(--grey-rule); }
+    .card.func   { background: var(--green-bg); border: 1px solid #A8D5B8; }
+    .card.nonfunc{ background: var(--red-bg);   border: 1px solid #F0B8C3; }
+    .card .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+    .card .num   { font-size: 36px; font-weight: 700; line-height: 1; }
+    .card.total  .num { color: var(--navy); }
+    .card.func   .num { color: var(--green); }
+    .card.nonfunc .num { color: var(--red); }
+    .card .pct   { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Content */
+    .content { padding: 24px 36px 36px; }
+
+    h2.cluster-heading {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+      border-left: 4px solid var(--red);
+      padding-left: 10px;
+      margin: 24px 0 10px;
+    }
+    h2.cluster-heading:first-of-type { margin-top: 0; }
+
+    table.campus-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+    }
+    table.campus-table thead tr {
+      background: var(--navy);
+      color: var(--white);
+    }
+    table.campus-table thead th {
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    table.campus-table thead th.num { text-align: right; }
+    table.campus-table tbody tr { border-bottom: 1px solid var(--grey-rule); }
+    table.campus-table tbody tr:hover { background: var(--grey-bg); }
+    table.campus-table tbody td { padding: 7px 10px; vertical-align: middle; }
+    table.campus-table tbody td.num { text-align: right; font-weight: 600; }
+    .badge-f  { display: inline-block; background: var(--green-bg); color: var(--green); font-weight: 700; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+    .badge-nf { display: inline-block; background: var(--red-bg); color: var(--red); font-weight: 700; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+    .badge-0  { display: inline-block; background: #f0f0f0; color: #888; font-weight: 600; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+
+    tr.subtotal-row td {
+      background: #EEF2FA;
+      font-weight: 700;
+      color: var(--navy);
+      border-top: 2px solid var(--grey-rule);
+      font-size: 12.5px;
+    }
+    tr.grand-row td {
+      background: var(--navy);
+      color: var(--white);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 10px;
+    }
+    tr.grand-row td.num { text-align: right; }
+
+    /* Footer */
+    .footer {
+      background: var(--navy-dark);
+      color: rgba(255,255,255,.55);
+      font-size: 11px;
+      padding: 14px 36px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .footer strong { color: rgba(255,255,255,.85); }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header class="banner">
+    <p class="org">Beaconhouse School System &mdash; Security Department</p>
+    <h1>CCTV Camera Status Report &mdash; All Campuses</h1>
+    <p class="sub">Report Date: 15 May 2026 &nbsp;|&nbsp; Source: Urgent Security Reports 2025 (Live Data)</p>
+  </header>
+
+  <!-- Summary cards -->
+  <div class="summary">
+    <div class="card total">
+      <div class="label">Total Cameras</div>
+      <div class="num">3,883</div>
+      <div class="pct">Across 77 campuses</div>
+    </div>
+    <div class="card func">
+      <div class="label">Functional</div>
+      <div class="num">3,857</div>
+      <div class="pct">99.3% operational</div>
+    </div>
+    <div class="card nonfunc">
+      <div class="label">Non-Functional</div>
+      <div class="num">26</div>
+      <div class="pct">0.7% require attention</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- CLUSTER 1 -->
+    <h2 class="cluster-heading">Cluster 1 &mdash; Lahore (Newlands / TNS / BNU)</h2>
+    <table class="campus-table">
+      <thead><tr>
+        <th>#</th><th>Campus</th>
+        <th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th>
+        <th>Last Updated</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Newlands, Multan</td><td class="num">74</td><td class="num"><span class="badge-f">74</span></td><td class="num"><span class="badge-0">0</span></td><td>13-05-2026</td></tr>
+        <tr><td>2</td><td>TNS DHA</td><td class="num">398</td><td class="num"><span class="badge-f">397</span></td><td class="num"><span class="badge-nf">1</span></td><td>—</td></tr>
+        <tr><td>3</td><td>TNS Gulberg</td><td class="num">220</td><td class="num"><span class="badge-f">217</span></td><td class="num"><span class="badge-nf">3</span></td><td>14-05-2026</td></tr>
+        <tr><td>4</td><td>Newlands, Lahore</td><td class="num">140</td><td class="num"><span class="badge-f">140</span></td><td class="num"><span class="badge-0">0</span></td><td>07-05-2026</td></tr>
+        <tr><td>5</td><td>BNU Boarding</td><td class="num">44</td><td class="num"><span class="badge-f">41</span></td><td class="num"><span class="badge-nf">3</span></td><td>07-05-2026</td></tr>
+        <tr><td>6</td><td>Newlands Boarding</td><td class="num">14</td><td class="num"><span class="badge-f">14</span></td><td class="num"><span class="badge-0">0</span></td><td>07-05-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 1 Sub-Total</td><td class="num">890</td><td class="num">883</td><td class="num">7</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 2 -->
+    <h2 class="cluster-heading">Cluster 2 &mdash; Lahore (Ring Road / Defence / Walton)</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Ring Road Lahore</td><td class="num">57</td><td class="num"><span class="badge-f">57</span></td><td class="num"><span class="badge-0">0</span></td><td>13-05-2026</td></tr>
+        <tr><td>2</td><td>Defence</td><td class="num">80</td><td class="num"><span class="badge-f">80</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>3</td><td>Walton</td><td class="num">54</td><td class="num"><span class="badge-f">54</span></td><td class="num"><span class="badge-0">0</span></td><td>13-05-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 2 Sub-Total</td><td class="num">191</td><td class="num">191</td><td class="num">0</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 3 -->
+    <h2 class="cluster-heading">Cluster 3 &mdash; Lahore (LMA / Liberty)</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>LMA 72-L</td><td class="num">21</td><td class="num"><span class="badge-f">21</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>2</td><td>LMA 51 FCC</td><td class="num">16</td><td class="num"><span class="badge-f">16</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>3</td><td>LMA 11 FCC</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>30-04-2026</td></tr>
+        <tr><td>4</td><td>LMA 6-E</td><td class="num">28</td><td class="num"><span class="badge-f">28</span></td><td class="num"><span class="badge-0">0</span></td><td>13-05-2026</td></tr>
+        <tr><td>5</td><td>Liberty Campus</td><td class="num">60</td><td class="num"><span class="badge-f">60</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 3 Sub-Total</td><td class="num">157</td><td class="num">157</td><td class="num">0</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 4 -->
+    <h2 class="cluster-heading">Cluster 4 &mdash; Lahore (BCP Gulberg / BUMP / Askari / Cantt)</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BCP Gulberg</td><td class="num">43</td><td class="num"><span class="badge-f">43</span></td><td class="num"><span class="badge-nf">1</span></td><td>13-05-2026</td></tr>
+        <tr><td>2</td><td>BUMP</td><td class="num">21</td><td class="num"><span class="badge-f">22</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>3</td><td>Askari-X</td><td class="num">20</td><td class="num"><span class="badge-f">20</span></td><td class="num"><span class="badge-0">0</span></td><td>13-05-2026</td></tr>
+        <tr><td>4</td><td>Cantt Campus</td><td class="num">52</td><td class="num"><span class="badge-f">52</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 4 Sub-Total</td><td class="num">136</td><td class="num">137</td><td class="num">1</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 5 -->
+    <h2 class="cluster-heading">Cluster 5 &mdash; Lahore (Peco Road / AITC / BGTL)</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>45-1 B1 Peco Road</td><td class="num">31</td><td class="num"><span class="badge-f">31</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>2</td><td>78 A-1</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>3</td><td>17-G</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>4</td><td>AITC Campus</td><td class="num">44</td><td class="num"><span class="badge-f">44</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>5</td><td>AITC Senior</td><td class="num">48</td><td class="num"><span class="badge-f">48</span></td><td class="num"><span class="badge-0">0</span></td><td>17-04-2026</td></tr>
+        <tr><td>6</td><td>BGTL</td><td class="num">71</td><td class="num"><span class="badge-f">71</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 5 Sub-Total</td><td class="num">258</td><td class="num">258</td><td class="num">0</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 6 -->
+    <h2 class="cluster-heading">Cluster 6 &mdash; Lahore (Johar Town)</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BCP Johar Town</td><td class="num">38</td><td class="num"><span class="badge-f">38</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>2</td><td>Johar Town KG</td><td class="num">23</td><td class="num"><span class="badge-f">23</span></td><td class="num"><span class="badge-0">0</span></td><td>15-04-2026</td></tr>
+        <tr><td>3</td><td>Johar Town Girls</td><td class="num">27</td><td class="num"><span class="badge-f">27</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>4</td><td>Johar Town Boys</td><td class="num">64</td><td class="num"><span class="badge-f">63</span></td><td class="num"><span class="badge-nf">1</span></td><td>13-05-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 6 Sub-Total</td><td class="num">152</td><td class="num">151</td><td class="num">1</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 7 -->
+    <h2 class="cluster-heading">Cluster 7 &mdash; Lahore (CSC / SA Gardens / BVTL / Wapda Town)</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>CSC Girls</td><td class="num">59</td><td class="num"><span class="badge-f">59</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>2</td><td>CSC Boys</td><td class="num">39</td><td class="num"><span class="badge-f">38</span></td><td class="num"><span class="badge-nf">1</span></td><td>—</td></tr>
+        <tr><td>3</td><td>SA Gardens</td><td class="num">48</td><td class="num"><span class="badge-f">48</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>4</td><td>BVTL</td><td class="num">48</td><td class="num"><span class="badge-f">48</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>5</td><td>Wapda Town, Lahore</td><td class="num">83</td><td class="num"><span class="badge-f">83</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 7 Sub-Total</td><td class="num">277</td><td class="num">276</td><td class="num">1</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 8 -->
+    <h2 class="cluster-heading">Cluster 8 &mdash; Bahawalpur / Sahiwal / Okara (BBTC)</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BBTC</td><td class="num">81</td><td class="num"><span class="badge-f">81</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>2</td><td>BBTC Senior</td><td class="num">96</td><td class="num"><span class="badge-f">96</span></td><td class="num"><span class="badge-0">0</span></td><td>13-05-2026</td></tr>
+        <tr><td>3</td><td>Sahiwal Boys</td><td class="num">23</td><td class="num"><span class="badge-f">22</span></td><td class="num"><span class="badge-0">0</span></td><td>05-05-2026</td></tr>
+        <tr><td>4</td><td>Sahiwal Girls</td><td class="num">42</td><td class="num"><span class="badge-f">42</span></td><td class="num"><span class="badge-0">0</span></td><td>05-05-2026</td></tr>
+        <tr><td>5</td><td>Okara Boys</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>13-05-2026</td></tr>
+        <tr><td>6</td><td>Okara Girls</td><td class="num">31</td><td class="num"><span class="badge-f">30</span></td><td class="num"><span class="badge-nf">1</span></td><td>05-05-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 8 Sub-Total</td><td class="num">305</td><td class="num">303</td><td class="num">1</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 9 -->
+    <h2 class="cluster-heading">Cluster 9 &mdash; Gujranwala / Sialkot</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BG KG Satellite Town, Gujranwala</td><td class="num">26</td><td class="num"><span class="badge-f">26</span></td><td class="num"><span class="badge-0">0</span></td><td>20-04-2026</td></tr>
+        <tr><td>2</td><td>BG Wapda Town</td><td class="num">25</td><td class="num"><span class="badge-f">25</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>3</td><td>BG Citi Housing</td><td class="num">48</td><td class="num"><span class="badge-f">48</span></td><td class="num"><span class="badge-0">0</span></td><td>27-04-2026</td></tr>
+        <tr><td>4</td><td>PTC Gujranwala</td><td class="num">72</td><td class="num"><span class="badge-f">72</span></td><td class="num"><span class="badge-0">0</span></td><td>21-04-2026</td></tr>
+        <tr><td>5</td><td>Sialkot Campus</td><td class="num">52</td><td class="num"><span class="badge-f">51</span></td><td class="num"><span class="badge-nf">2</span></td><td>13-05-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 9 Sub-Total</td><td class="num">223</td><td class="num">222</td><td class="num">2</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 10 -->
+    <h2 class="cluster-heading">Cluster 10 &mdash; Faisalabad / Jhang</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BCP, Faisalabad</td><td class="num">76</td><td class="num"><span class="badge-f">75</span></td><td class="num"><span class="badge-nf">1</span></td><td>20-04-2026</td></tr>
+        <tr><td>2</td><td>Girls Branch, Faisalabad</td><td class="num">43</td><td class="num"><span class="badge-f">43</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>3</td><td>Main Campus, Canal FSD</td><td class="num">97</td><td class="num"><span class="badge-f">93</span></td><td class="num"><span class="badge-nf">4</span></td><td>—</td></tr>
+        <tr><td>4</td><td>Jhang</td><td class="num">32</td><td class="num"><span class="badge-f">30</span></td><td class="num"><span class="badge-nf">2</span></td><td>22-04-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 10 Sub-Total</td><td class="num">248</td><td class="num">241</td><td class="num">7</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 11 -->
+    <h2 class="cluster-heading">Cluster 11 &mdash; Faisalabad / Gojra / TT Singh</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BF Primary &amp; Middle</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>2</td><td>BFKG-1</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>3</td><td>BF Pri Civil Line</td><td class="num">40</td><td class="num"><span class="badge-f">40</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>4</td><td>TT Singh</td><td class="num">40</td><td class="num"><span class="badge-f">40</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>5</td><td>Gojra</td><td class="num">36</td><td class="num"><span class="badge-f">36</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 11 Sub-Total</td><td class="num">180</td><td class="num">180</td><td class="num">0</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 12 -->
+    <h2 class="cluster-heading">Cluster 12 &mdash; Sargodha / Hafizabad / Sheikhupura</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BCP Sargodha</td><td class="num">26</td><td class="num"><span class="badge-f">26</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>2</td><td>Sargodha Cantt</td><td class="num">62</td><td class="num"><span class="badge-f">62</span></td><td class="num"><span class="badge-nf">1</span></td><td>30-04-2026</td></tr>
+        <tr><td>3</td><td>Sargodha KG</td><td class="num">38</td><td class="num"><span class="badge-f">38</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>4</td><td>Hafizabad Primary</td><td class="num">26</td><td class="num"><span class="badge-f">25</span></td><td class="num"><span class="badge-nf">1</span></td><td>14-05-2026</td></tr>
+        <tr><td>5</td><td>Hafizabad Secondary</td><td class="num">38</td><td class="num"><span class="badge-f">37</span></td><td class="num"><span class="badge-nf">1</span></td><td>14-05-2026</td></tr>
+        <tr><td>6</td><td>Sheikhupura Primary</td><td class="num">29</td><td class="num"><span class="badge-f">29</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>7</td><td>Sheikhupura Secondary</td><td class="num">51</td><td class="num"><span class="badge-f">51</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 12 Sub-Total</td><td class="num">270</td><td class="num">268</td><td class="num">3</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 13 -->
+    <h2 class="cluster-heading">Cluster 13 &mdash; Multan</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BCP Multan</td><td class="num">40</td><td class="num"><span class="badge-f">38</span></td><td class="num"><span class="badge-nf">1</span></td><td>—</td></tr>
+        <tr><td>2</td><td>Cantt Campus Multan</td><td class="num">54</td><td class="num"><span class="badge-f">54</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>3</td><td>Main Campus, Multan</td><td class="num">71</td><td class="num"><span class="badge-f">71</span></td><td class="num"><span class="badge-0">0</span></td><td>13-05-2026</td></tr>
+        <tr><td>4</td><td>OC Boys, Multan</td><td class="num">27</td><td class="num"><span class="badge-f">27</span></td><td class="num"><span class="badge-0">0</span></td><td>12-05-2026</td></tr>
+        <tr><td>5</td><td>OC Girls, Multan</td><td class="num">41</td><td class="num"><span class="badge-f">41</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 13 Sub-Total</td><td class="num">233</td><td class="num">231</td><td class="num">1</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- CLUSTER 14 -->
+    <h2 class="cluster-heading">Cluster 14 &mdash; Bahawalpur / RYK / Sadiqabad</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BWP Main - 684</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>09-04-2026</td></tr>
+        <tr><td>2</td><td>BWP Model Town - 682</td><td class="num">16</td><td class="num"><span class="badge-f">16</span></td><td class="num"><span class="badge-0">0</span></td><td>20-04-2026</td></tr>
+        <tr><td>3</td><td>Model Town Campus BWP - 686</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>14-05-2026</td></tr>
+        <tr><td>4</td><td>Rahim Yar Khan</td><td class="num">43</td><td class="num"><span class="badge-f">43</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>5</td><td>Sadiqabad Campus</td><td class="num">75</td><td class="num"><span class="badge-f">75</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Cluster 14 Sub-Total</td><td class="num">198</td><td class="num">198</td><td class="num">0</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- OTHER (BIC / Gymboree / LEO) -->
+    <h2 class="cluster-heading">Other Campuses &mdash; BIC / Gymboree / LEO</h2>
+    <table class="campus-table">
+      <thead><tr><th>#</th><th>Campus</th><th class="num">Total</th><th class="num">Functional</th><th class="num">Non-Functional</th><th>Last Updated</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Gymboree DHA</td><td class="num">16</td><td class="num"><span class="badge-f">15</span></td><td class="num"><span class="badge-nf">1</span></td><td>—</td></tr>
+        <tr><td>2</td><td>Gymboree Gulberg</td><td class="num">16</td><td class="num"><span class="badge-f">15</span></td><td class="num"><span class="badge-nf">1</span></td><td>—</td></tr>
+        <tr><td>3</td><td>LEO's Workshop</td><td class="num">30</td><td class="num"><span class="badge-f">30</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>4</td><td>BIC Lahore</td><td class="num">69</td><td class="num"><span class="badge-f">69</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr><td>5</td><td>BIC Faisalabad</td><td class="num">32</td><td class="num"><span class="badge-f">32</span></td><td class="num"><span class="badge-0">0</span></td><td>—</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Other Sub-Total</td><td class="num">163</td><td class="num">161</td><td class="num">2</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- Grand Total Row -->
+    <table class="campus-table" style="margin-top:20px;">
+      <tbody>
+        <tr class="grand-row">
+          <td colspan="2" style="font-size:15px; padding-left:14px;">GRAND TOTAL &mdash; All 77 Campuses</td>
+          <td class="num" style="font-size:15px;">3,883</td>
+          <td class="num" style="font-size:15px; color:#7FFFA0;">3,857</td>
+          <td class="num" style="font-size:15px; color:#FFB3BE;">26</td>
+          <td style="font-size:12px; color:rgba(255,255,255,.65);">As of 15 May 2026</td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+
+  <footer class="footer">
+    <span><strong>Adnan Riaz Janjua</strong> &mdash; Senior Manager Security, Regional Office Centre</span>
+    <span>Source: Urgent_Security_Reports_2025.xlsx &nbsp;|&nbsp; Generated: 15 May 2026</span>
+  </footer>
+
+</div>
+</body>
+</html>
