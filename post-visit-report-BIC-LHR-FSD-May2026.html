@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Post Visit Report — BIC LHR &amp; FSD</title>
+  <style>
+    /* ── Brand tokens ── */
+    :root {
+      --navy:      #002D72;
+      --navy-dark: #001A4A;
+      --red:       #C41230;
+      --red-light: #F5E6E9;
+      --grey-bg:   #F4F6FA;
+      --grey-rule: #D0D7E3;
+      --text:      #1C1C2E;
+      --muted:     #5A6275;
+      --white:     #FFFFFF;
+    }
+
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--grey-bg);
+    }
+
+    /* ── Page wrapper ── */
+    .page {
+      max-width: 860px;
+      margin: 32px auto;
+      background: var(--white);
+      border-radius: 4px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.10);
+      overflow: hidden;
+    }
+
+    /* ── Header banner ── */
+    .banner {
+      background: var(--navy);
+      color: var(--white);
+      padding: 28px 36px 24px;
+      border-bottom: 5px solid var(--red);
+    }
+    .banner .org {
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.65);
+      margin-bottom: 6px;
+    }
+    .banner h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: .01em;
+    }
+    .banner .tag {
+      display: inline-block;
+      margin-top: 10px;
+      background: var(--red);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 2px;
+    }
+
+    /* ── Meta table ── */
+    .meta-wrap { padding: 24px 36px 0; }
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .meta-table td {
+      padding: 6px 10px;
+      vertical-align: top;
+      border: 1px solid var(--grey-rule);
+    }
+    .meta-table td:first-child {
+      width: 110px;
+      font-weight: 600;
+      color: var(--navy);
+      background: var(--grey-bg);
+      white-space: nowrap;
+    }
+
+    /* ── Body content ── */
+    .content { padding: 28px 36px 36px; }
+
+    /* ── Campus section ── */
+    .campus-section {
+      margin-bottom: 32px;
+    }
+    .campus-section:last-child { margin-bottom: 0; }
+
+    h2.campus-heading {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      border-left: 4px solid var(--red);
+      padding-left: 12px;
+      margin-bottom: 14px;
+    }
+
+    /* ── Visit info strip ── */
+    .visit-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      background: var(--grey-bg);
+      border: 1px solid var(--grey-rule);
+      border-radius: 3px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .visit-info span { color: var(--muted); }
+    .visit-info strong { color: var(--text); }
+
+    /* ── Findings heading ── */
+    h3.findings-heading {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* ── Findings list ── */
+    ul.findings {
+      list-style: none;
+      padding: 0;
+    }
+    ul.findings li {
+      display: flex;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--grey-rule);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    ul.findings li:last-child { border-bottom: none; }
+    ul.findings li::before {
+      content: "";
+      flex-shrink: 0;
+      width: 7px;
+      height: 7px;
+      margin-top: 7px;
+      background: var(--red);
+      border-radius: 50%;
+    }
+
+    /* ── Attachment note ── */
+    .attachment-note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #EEF2FA;
+      border: 1px solid var(--grey-rule);
+      border-left: 4px solid var(--navy);
+      border-radius: 3px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--navy);
+      margin-top: 10px;
+    }
+    .attachment-note .icon {
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* ── Section divider ── */
+    hr.divider {
+      border: none;
+      border-top: 1px solid var(--grey-rule);
+      margin: 28px 0;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      background: var(--navy-dark);
+      color: rgba(255,255,255,.55);
+      font-size: 11px;
+      padding: 14px 36px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .footer strong { color: rgba(255,255,255,.85); }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── Banner ── -->
+  <header class="banner">
+    <p class="org">Beaconhouse School System &mdash; Security Department</p>
+    <h1>Post Visit Report &mdash; BIC LHR &amp; FSD</h1>
+    <span class="tag">Security</span>
+  </header>
+
+  <!-- ── Email metadata ── -->
+  <div class="meta-wrap">
+    <table class="meta-table">
+      <tr>
+        <td>Date</td>
+        <td>11 May 2026</td>
+      </tr>
+      <tr>
+        <td>From</td>
+        <td>Adnan Riaz Janjua &mdash; Senior Manager Security, Regional Office Centre</td>
+      </tr>
+      <tr>
+        <td>To</td>
+        <td>jamil.hassan@bh.edu.pk</td>
+      </tr>
+      <tr>
+        <td>CC</td>
+        <td>jazib.ghafoor@bh.edu.pk &nbsp;|&nbsp; mazhar.saleem@bh.edu.pk</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ── Body ── -->
+  <div class="content">
+
+    <!-- ── LHR Campus ── -->
+    <div class="campus-section">
+      <h2 class="campus-heading">LHR Campus</h2>
+
+      <div class="visit-info">
+        <div><span>Visit Type: </span><strong>Virtual Visit</strong></div>
+        <div><span>Visit Date: </span><strong>15 April 2026</strong></div>
+        <div><span>Conducted by: </span><strong>Manager Security LHR-1</strong></div>
+      </div>
+
+      <h3 class="findings-heading">Visit Points</h3>
+      <ul class="findings">
+        <li>The Program lead office in the campus has been converted into a mosque and the vice rector wants to install a camera in it. We have two spare cameras available with us and one out of them will be utilized for the said installation. Vendor has been approached to do the survey and share quotations of required items accordingly.</li>
+        <li>ASG and MSGs were found alert on their duty. SSS was instructed to ensure that the inner door of the scan room remains manned round the clock.</li>
+        <li>Night MSG &amp; ASG were found alert on duty while checked in the recording.</li>
+        <li>BSS weapons and ammunition were found OK.</li>
+        <li>CCTV equipment along with its accessories, WTG, HHMD, FFE, hooters and speakers were found working.</li>
+        <li>SSS was found performing NSP, contingency drills and supervising the issue and receipt of ASG weapons.</li>
+        <li>All the record keeping files and registers were found updated.</li>
+        <li>Gate passes record was found, maintained and signed by the SSS.</li>
+      </ul>
+    </div>
+
+    <hr class="divider" />
+
+    <!-- ── FSD Campus ── -->
+    <div class="campus-section">
+      <h2 class="campus-heading">FSD Campus</h2>
+
+      <div class="visit-info">
+        <div><span>Visit Type: </span><strong>Physical Visit</strong></div>
+        <div><span>Visit Date: </span><strong>8 April 2026</strong></div>
+        <div><span>Conducted by: </span><strong>Manager Security FSD</strong></div>
+      </div>
+
+      <div class="attachment-note">
+        <span class="icon">&#128206;</span>
+        <span>Full visit details are contained in the attached document: <strong>BIC FSD - Post Visit Report - 8 April 2026.docx</strong></span>
+      </div>
+    </div>
+
+  </div><!-- /.content -->
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <span><strong>Adnan Riaz Janjua</strong> &mdash; Senior Manager Security, Regional Office Centre</span>
+    <span>10-11 Gurumangat Road, Industrial Area, Gulberg III, Lahore &nbsp;|&nbsp; +92 (42) 111 232 266 Ext: 441</span>
+  </footer>
+
+</div>
+</body>
+</html>
